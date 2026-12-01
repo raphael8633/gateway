@@ -2,7 +2,7 @@
 
 ## Quick Commands
 
-- **validate:** `caddy validate --adapter caddyfile --config <副本>`（gateway-watch 一存檔就 reload，先驗副本再覆蓋 `Caddyfile`）
+- **validate:** `caddy validate --adapter caddyfile --config <副本>`（gateway-watch 一存檔就 reload，先驗副本再覆蓋 `Caddyfile`；commit 關卡也會對 `Caddyfile` 跑一次）
 - **reload:** `caddy reload --config Caddyfile`（存檔時 gateway-watch 自動執行）
 - **gen-index:** `python3 gen-index.py`；**registry:** `python3 gen-service-registry.py`
 - **test:** `python3 -m pytest -q tests`

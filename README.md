@@ -66,10 +66,11 @@ Caddy 對全站回應補四個預設標頭：`Strict-Transport-Security`（`max-
 
 ## 安裝與 systemd
 
-Caddy 用 apt 套件（`/usr/bin/caddy`），更新走 `sudo apt-get install --only-upgrade caddy`。套件預設讀 `/etc/caddy/Caddyfile`；`deploy/caddy-override.conf` 是 drop-in，裝到 `/etc/systemd/system/caddy.service.d/override.conf`，讓 Caddy 以 `ubuntu` 身分讀本 repo 的 `Caddyfile`：
+Caddy 用 apt 套件（`/usr/bin/caddy`），更新走 `sudo apt-get install --only-upgrade caddy`。套件預設讀 `/etc/caddy/Caddyfile`；兩個 drop-in 裝到 `/etc/systemd/system/caddy.service.d/`：`deploy/caddy-override.conf`（`override.conf`）讓 Caddy 以 `ubuntu` 身分讀本 repo 的 `Caddyfile`；`deploy/caddy-restart.conf`（`restart.conf`）讓 Caddy 被 OOM 等原因殺掉後自動重啟：
 
 ```bash
 sudo install -D -m 644 deploy/caddy-override.conf /etc/systemd/system/caddy.service.d/override.conf
+sudo install -D -m 644 deploy/caddy-restart.conf /etc/systemd/system/caddy.service.d/restart.conf
 sudo systemctl daemon-reload && sudo systemctl restart caddy
 ```
 
