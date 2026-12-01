@@ -97,7 +97,6 @@ journalctl -u platform-backup -n 50" || true; exit $rc' ERR
       find "$DATA_DIR" \( -path "$BACKUP_ROOT" -o -path "$DATA_DIR/hermes-archive" -o -path "$DATA_DIR/trash" -o -path "$DATA_DIR/*/backups" -o -path "$DATA_DIR/*-backups" \) -prune \
         -o -type f \( -name '*.db' -o -name '*.sqlite' -o -name '*.sqlite3' \) -print
       find "$PROJECTS_DIR/global-auth/data" -maxdepth 1 -type f -name 'db.sqlite3' -print 2>/dev/null
-      find "$PROJECTS_DIR/vps2-vpn/data" -maxdepth 1 -type f -name '*.db' -print 2>/dev/null
       find "$PROJECTS_DIR/x-daily-digest/state" "$PROJECTS_DIR/raph-reader/backend/data" \
         -maxdepth 1 -type f -name '*.db' -size +0 -print 2>/dev/null
     } | sort -u
