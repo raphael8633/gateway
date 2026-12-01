@@ -31,14 +31,15 @@ import socket
 import subprocess
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+import caddy_routes  # noqa: E402
+
 LOG_DIR = pathlib.Path('/home/ubuntu/data/caddy')
 HISTORY = LOG_DIR / 'weekly.jsonl'
 TPE = dt.timezone(dt.timedelta(hours=8))
 
 # Top-level routes in the Caddyfile; longest prefix wins.
-SERVICES = ['/tao-conviction', '/tao-research', '/crisis-watch', '/evm-utils', '/task-hub',
-            '/health', '/reader', '/lib', '/auth-admin', '/auth', '/vpn', '/ban-status',
-            '/services-status.json', '/public', '/safe-pull']
+SERVICES = caddy_routes.top_level_paths(caddy_routes.load())
 UNROUTED = '(未路由)'
 BOT_RE = re.compile(r'bot|crawl|spider|slurp|preview|headless|python|curl|wget|go-http|java/|'
                     r'scan|monitor|fetch|http-client|okhttp|axios|node|libwww|facebookexternalhit',

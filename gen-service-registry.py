@@ -3,7 +3,7 @@
 
 The single source of truth for what exists in the gateway is split:
   - workspace ../README.md owns project metadata (name, tech, Gateway path)
-  - Caddyfile owns routing (path → upstream port)
+  - Caddyfile owns routing (path → upstream port), read through caddy_routes.py
 
 This script joins them on the Gateway path so CLAUDE.md doesn't drift from
 either. CLAUDE.md must contain the markers below; everything between them is
@@ -19,11 +19,11 @@ import os
 import re
 import sys
 
+import caddy_routes
 import readme_table
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 README_PATH = os.path.join(SCRIPT_DIR, '..', 'README.md')
-CADDYFILE_PATH = os.path.join(SCRIPT_DIR, 'Caddyfile')
 CLAUDE_MD_PATH = os.path.join(SCRIPT_DIR, 'CLAUDE.md')
 
 BEGIN = '<!-- BEGIN:SERVICE_REGISTRY -->'
@@ -33,52 +33,6 @@ END = '<!-- END:SERVICE_REGISTRY -->'
 def parse_readme(path):
     """Return list of (gateway_path, project_name) from README."""
     return [(gw_path, row.name) for row in readme_table.parse_readme(path) for gw_path, _ in row.entries]
-
-
-_PORT_PATTERNS = [
-    # reverse_proxy localhost:PORT  /  reverse_proxy 127.0.0.1:PORT
-    re.compile(r'reverse_proxy\s+(?:localhost|127\.0\.0\.1):(\d+)'),
-    # import proxy_auth PORT
-    re.compile(r'import\s+proxy_auth\s+(\d+)\b'),
-    # import proxy_auth_strip /prefix PORT
-    re.compile(r'import\s+proxy_auth_strip\s+\S+\s+(\d+)\b'),
-]
-
-
-def parse_caddyfile_ports(path):
-    """Return {handle_path: port} for each `handle` / `handle_path` block.
-
-    Walks the file once, tracking the current handle block by brace depth so
-    nested `route { ... }` / snippets resolve to their enclosing handle.
-    """
-    with open(path, encoding='utf-8') as f:
-        src = f.read()
-
-    ports = {}
-    open_re = re.compile(r'^(\s*)handle(?:_path)?\s+(\S+?)\*?\s*\{', re.MULTILINE)
-    matches = list(open_re.finditer(src))
-    for i, m in enumerate(matches):
-        start = m.end()
-        # Scan forward, balancing braces, to find this handle's body.
-        depth = 1
-        j = start
-        while j < len(src) and depth:
-            c = src[j]
-            if c == '{':
-                depth += 1
-            elif c == '}':
-                depth -= 1
-            j += 1
-        body = src[start:j - 1] if depth == 0 else src[start:]
-        handle_path = m.group(2).rstrip('/')
-        if handle_path == '/':
-            continue
-        for pat in _PORT_PATTERNS:
-            hit = pat.search(body)
-            if hit:
-                ports.setdefault(handle_path, hit.group(1))
-                break
-    return ports
 
 
 def best_port(path, ports):
@@ -124,7 +78,7 @@ def splice(claude_md, table):
 
 def main():
     rows = parse_readme(README_PATH)
-    ports = parse_caddyfile_ports(CADDYFILE_PATH)
+    ports = caddy_routes.port_map(caddy_routes.load())
     table = render_table(rows, ports)
     with open(CLAUDE_MD_PATH, encoding='utf-8') as f:
         original = f.read()

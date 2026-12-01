@@ -1,4 +1,4 @@
-"""gen-service-registry.py (Caddyfile → ports, CLAUDE.md splice) and gen-index.py (cards → HTML)."""
+"""gen-service-registry.py (ports → best match, CLAUDE.md splice) and gen-index.py (cards → HTML)."""
 import importlib.util
 import pathlib
 import sys
@@ -8,6 +8,7 @@ import unittest
 GATEWAY = pathlib.Path(__file__).resolve().parent.parent
 # gen-*.py import readme_table from their own directory; workspace-tests runs pytest from raph-platform.
 sys.path.insert(0, str(GATEWAY))
+import caddy_routes  # noqa: E402
 
 
 def load(name, filename):
@@ -61,7 +62,7 @@ class RegistryTest(unittest.TestCase):
     def setUp(self):
         with tempfile.NamedTemporaryFile('w', delete=False) as f:
             f.write(CADDYFILE)
-        self.ports = REG.parse_caddyfile_ports(f.name)
+        self.ports = caddy_routes.port_map(caddy_routes.load(f.name))
 
     def test_ports_per_handle(self):
         self.assertEqual(self.ports['/auth'], '9091')

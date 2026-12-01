@@ -6,25 +6,14 @@ or for a path Caddy does not route at all, is dead and only misleads the reader.
 """
 import pathlib
 import re
+import sys
 import unittest
 
 GATEWAY = pathlib.Path(__file__).resolve().parent.parent
-CADDYFILE = GATEWAY / 'Caddyfile'
+sys.path.insert(0, str(GATEWAY))
+import caddy_routes  # noqa: E402
+
 AUTHELIA = GATEWAY.parent / 'global-auth' / 'config' / 'configuration.yml'
-GATED = re.compile(r'import\s+(auth_portal|proxy_auth|proxy_auth_strip)\b')
-
-
-def gated_handles(src):
-    """Path matchers of handle blocks whose body imports the auth gate."""
-    out = []
-    for m in re.finditer(r'^\s*handle(?:_path)?\s+(\S+)\s*\{', src, re.MULTILINE):
-        depth, j = 1, m.end()
-        while j < len(src) and depth:
-            depth += {'{': 1, '}': -1}.get(src[j], 0)
-            j += 1
-        if GATED.search(src[m.end():j]):
-            out.append(m.group(1))
-    return out
 
 
 def sample_path(matcher):
@@ -47,7 +36,7 @@ def matching_variant(rule, path):
 @unittest.skipUnless(AUTHELIA.exists(), 'global-auth checkout not present')
 class AclRouteTest(unittest.TestCase):
     def setUp(self):
-        self.paths = [sample_path(h) for h in gated_handles(CADDYFILE.read_text())]
+        self.paths = [sample_path(h.matcher) for h in caddy_routes.load() if h.gated]
         self.rules = acl_resources(AUTHELIA.read_text())
 
     def test_every_acl_matches_a_gated_route(self):
