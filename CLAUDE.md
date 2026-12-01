@@ -12,7 +12,7 @@
 ## Project Context
 
 - **Domain:** `raphtools.com`（Caddy 自動向 Let's Encrypt 申請與續期，無 certbot）
-- 需維護的檔案：`Caddyfile`（routing）；`www/index.html` 與下方 registry 由 `../README.md` 專案表生成（`readme_table.py` 是唯一 parser），勿手改
+- 需維護的檔案：`Caddyfile`（routing）；`www/index.html` 與下方 registry 由 `../README.md` 專案表生成（`readme_table.py` 是唯一 parser），勿手改；`www/index.html` 不進版控，gateway-watch 啟動時先產生一次
 - 程式要讀 Caddyfile 的 `handle` 區塊（path、port、是否 gated、頂層路由）一律走 `caddy_routes.py`，`tests/test_caddy_routes.py` 擋第二套 parser；`raph-vps-state/sweep/collect.py` 另有自己的 parser，改 Caddyfile 寫法時一併確認
 - 新增服務流程與各框架 base path 設定見 `README.md`「新增服務」；受保護路由要在 global-auth 加 ACL，`tests/test_acl_routes.py` 擋死規則
 - Access log 在 `~/data/caddy/access.log`，每週統計 `scripts/access_stats.py` 寫 `~/data/caddy/weekly.jsonl`（見 `README.md`）

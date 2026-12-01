@@ -1,3 +1,5 @@
 .env
 __pycache__/
 *.pyc
+# gen-index.py 的產生物；gateway-watch 啟動與 README 變更時重產
+www/index.html

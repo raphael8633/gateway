@@ -35,7 +35,7 @@ systemctl status platform-backup.timer  # 平台本機備份排程
 | `../README.md` | `gen-index.py` → `www/index.html`；`gen-service-registry.py` → `CLAUDE.md` registry |
 | `Caddyfile` | `caddy reload`；`gen-service-registry.py` |
 
-`../README.md` 的專案表由 `readme_table.py` 統一解析（`Gateway` 欄＝導覽頁卡片，`Systemd Service` 欄＝狀態燈的 unit，標「（user）」的走 user manager），三支腳本共用。`www/index.html` 與 registry 是產生物，勿手改；樣式改 `www/index.template.html`。
+`../README.md` 的專案表由 `readme_table.py` 統一解析（`Gateway` 欄＝導覽頁卡片，`Systemd Service` 欄＝狀態燈的 unit，標「（user）」的走 user manager），三支腳本共用。`www/index.html` 與 registry 是產生物，勿手改；`www/index.html` 不進版控，`watch.sh` 啟動時先跑一次 `gen-index.py`；樣式改 `www/index.template.html`。
 
 導覽頁的狀態燈來自 `scripts/services-status.py`（`gateway-services-status.service`，:8030）。健康檢查由 raph-vps-state 的 self-check 負責：`web:<path>` probe 逐條打路由（含 gate 有沒有漏），結果進晨報。
 

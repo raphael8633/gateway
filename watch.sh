@@ -1,6 +1,7 @@
 #!/bin/bash
 # watch.sh — auto-sync on file changes
 #
+# 啟動時 → gen-index.py 產生 www/index.html（不進版控，新 clone 或重啟後靠這一步才有導覽頁）
 # README.md 變更 → gen-index.py → www/index.html 自動更新
 # Caddyfile 變更 → caddy reload
 #
@@ -17,6 +18,10 @@ if ! command -v inotifywait &>/dev/null; then
   echo "Error: inotifywait not found. Install with: apt install inotify-tools" >&2
   exit 1
 fi
+
+# 產生失敗只記 log 不退出：watcher 還要負責 Caddyfile reload
+python3 "$SCRIPT_DIR/gen-index.py" \
+  || echo "[watch] startup gen-index.py failed; nav page may be missing or stale" >&2
 
 echo "[watch] Started. Watching:"
 echo "  $README"
