@@ -68,6 +68,7 @@ def port_map(handles):
 def top_level_paths(handles):
     seen = {}
     for h in handles:
-        if h.path != '/':
+        # Named matchers (`handle @name`) carry no path of their own.
+        if h.path.startswith('/') and h.path != '/':
             seen.setdefault('/' + h.path.split('/')[1], None)
     return list(seen)

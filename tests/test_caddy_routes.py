@@ -1,5 +1,6 @@
 """caddy_routes.py: the one reader of Caddyfile `handle` / `handle_path` blocks."""
 import pathlib
+import re
 import sys
 import tempfile
 import unittest
@@ -119,9 +120,31 @@ class ParseTest(unittest.TestCase):
         self.assertIsNone(ports['/reader/workbox-*.js'])  # snippet bodies are not expanded
 
     def test_load_reads_a_file(self):
-        with tempfile.NamedTemporaryFile('w', suffix='Caddyfile', delete=False) as f:
-            f.write(CADDYFILE)
-        self.assertEqual(C.load(f.name), self.handles)
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / 'Caddyfile'
+            path.write_text(CADDYFILE, encoding='utf-8')
+            self.assertEqual(C.load(str(path)), self.handles)
+
+
+class EdgeTest(unittest.TestCase):
+    def test_only_one_trailing_star_is_dropped(self):
+        self.assertEqual(C.parse('handle /x** {\n}\n')[0].path, '/x*')
+
+    def test_reverse_proxy_port_beats_auth_snippet_argument_in_the_same_body(self):
+        h = C.parse('handle /x* {\n\timport proxy_auth 1111\n\treverse_proxy localhost:2222\n}\n')[0]
+        self.assertEqual(h.port, '2222')
+
+    def test_unbalanced_block_body_runs_to_end_of_file(self):
+        h = C.parse('handle /x* {\n\timport proxy_auth 1111\n')[0]
+        self.assertTrue(h.gated)
+        self.assertEqual(h.port, '1111')
+        self.assertTrue(h.body.endswith('1111\n'))
+
+    def test_named_matcher_handles_are_kept_but_have_no_top_level_path(self):
+        handles = C.parse('@api path /api/*\nhandle @api {\n\treverse_proxy localhost:3333\n}\n'
+                          'handle /web* {\n\treverse_proxy localhost:4444\n}\n')
+        self.assertEqual([h.matcher for h in handles], ['@api', '/web*'])
+        self.assertEqual(C.top_level_paths(handles), ['/web'])
 
 
 class DerivedViewsTest(unittest.TestCase):
@@ -134,11 +157,22 @@ class DerivedViewsTest(unittest.TestCase):
         self.assertEqual(ports['/reader'], '3005')  # /reader* (the redir /reader has no port)
         self.assertNotIn('/', ports)
         self.assertNotIn('/public/private', ports)
+        dup = C.parse('handle /x* {\n\treverse_proxy localhost:1111\n}\nhandle /x {\n\treverse_proxy localhost:2222\n}\n')
+        self.assertEqual(C.port_map(dup), {'/x': '1111'})
 
     def test_top_level_paths_are_first_segments_without_root(self):
         self.assertEqual(C.top_level_paths(self.handles), [
             '/auth', '/auth-admin', '/services-status.json', '/reader', '/vpn', '/lib', '/public',
         ])
+
+
+class OneParserTest(unittest.TestCase):
+    def test_no_other_python_file_parses_handle_blocks(self):
+        # Every reader of handle blocks goes through caddy_routes; a second regex drifts.
+        regex_on_handle = re.compile(r'\bre\.(?:compile|search|match|finditer|findall)\([^)]*handle')
+        others = [str(p.relative_to(GATEWAY)) for p in GATEWAY.rglob('*.py')
+                  if p.name != 'caddy_routes.py' and regex_on_handle.search(p.read_text(encoding='utf-8'))]
+        self.assertEqual(others, [], f'parse Caddyfile handles through caddy_routes.py instead: {others}')
 
 
 class RealCaddyfileTest(unittest.TestCase):

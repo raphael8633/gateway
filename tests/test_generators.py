@@ -2,7 +2,6 @@
 import importlib.util
 import pathlib
 import sys
-import tempfile
 import unittest
 
 GATEWAY = pathlib.Path(__file__).resolve().parent.parent
@@ -60,9 +59,7 @@ raphtools.com {
 
 class RegistryTest(unittest.TestCase):
     def setUp(self):
-        with tempfile.NamedTemporaryFile('w', delete=False) as f:
-            f.write(CADDYFILE)
-        self.ports = caddy_routes.port_map(caddy_routes.load(f.name))
+        self.ports = caddy_routes.port_map(caddy_routes.parse(CADDYFILE))
 
     def test_ports_per_handle(self):
         self.assertEqual(self.ports['/auth'], '9091')
