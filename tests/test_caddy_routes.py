@@ -169,9 +169,12 @@ class DerivedViewsTest(unittest.TestCase):
 class OneParserTest(unittest.TestCase):
     def test_no_other_python_file_parses_handle_blocks(self):
         # Every reader of handle blocks goes through caddy_routes; a second regex drifts.
-        regex_on_handle = re.compile(r'\bre\.(?:compile|search|match|finditer|findall)\([^)]*handle')
+        # Same-line heuristic: a regex call whose pattern mentions handle (a pattern kept in a
+        # variable first slips through).
+        regex_on_handle = re.compile(r'\bre\.(?:compile|search|match|finditer|findall)\(.*handle')
+        own = {'caddy_routes.py', pathlib.Path(__file__).name}
         others = [str(p.relative_to(GATEWAY)) for p in GATEWAY.rglob('*.py')
-                  if p.name != 'caddy_routes.py' and regex_on_handle.search(p.read_text(encoding='utf-8'))]
+                  if p.name not in own and regex_on_handle.search(p.read_text(encoding='utf-8'))]
         self.assertEqual(others, [], f'parse Caddyfile handles through caddy_routes.py instead: {others}')
 
 
