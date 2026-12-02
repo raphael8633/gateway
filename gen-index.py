@@ -19,7 +19,6 @@ import readme_table
 from readme_table import derive_label
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-README_PATH = os.path.join(SCRIPT_DIR, '..', 'README.md')
 TEMPLATE_PATH = os.path.join(SCRIPT_DIR, 'www', 'index.template.html')
 OUTPUT_PATH = os.path.join(SCRIPT_DIR, 'www', 'index.html')
 
@@ -31,7 +30,9 @@ CATEGORY_RULES = [
     ('/task-hub',    'Personal'),
     ('/reader',      'Personal'),
     ('/tao',         'Research'),
+    ('/crisis-watch', 'Research'),
     ('/vpn',         'Tools'),
+    ('/evm-utils',   'Tools'),
     ('/lib',         'Library'),
     ('',             'Other'),
 ]
@@ -44,7 +45,7 @@ def categorise(path: str) -> str:
     return 'Other'
 
 
-def parse_readme(path):
+def readme_cards(path=None):
     """Return list of card dicts, one per Gateway entry in the README table."""
     return [
         {'path': gw_path, 'title': title, 'desc': row.desc, 'label': derive_label(row.tech)}
@@ -91,7 +92,7 @@ def render_sections(cards):
 
 
 def main():
-    cards = parse_readme(README_PATH)
+    cards = readme_cards()
     if not cards:
         print('Warning: no Gateway entries found in README.md', file=sys.stderr)
         sys.exit(1)

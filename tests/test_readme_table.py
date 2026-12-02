@@ -62,11 +62,15 @@ class ParseReadmeTest(unittest.TestCase):
         self.assertEqual(R.derive_label('Go'), 'Go')
 
 
-def load_services_status():
-    spec = importlib.util.spec_from_file_location('services_status', GATEWAY / 'scripts' / 'services-status.py')
+def _load(name, relpath):
+    spec = importlib.util.spec_from_file_location(name, GATEWAY / relpath)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def load_services_status():
+    return _load('services_status', 'scripts/services-status.py')
 
 
 class ServicesStatusTest(unittest.TestCase):
@@ -76,10 +80,26 @@ class ServicesStatusTest(unittest.TestCase):
     def test_service_map_uses_real_unit_names(self):
         with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False, encoding='utf-8') as f:
             f.write(README)
-        with mock.patch.object(self.S, 'README_PATH', pathlib.Path(f.name)):
-            m = self.S.load_service_map()
+        m = self.S.load_service_map(f.name)
         self.assertEqual(m['/crisis-watch/'][1], ('crisis-watch.timer', 'user'))
         self.assertTrue(all('（' not in u for units in m.values() for u, _ in units))
+
+    def test_callers_without_a_path_read_readme_table_default_at_call_time(self):
+        # gen-index, gen-service-registry and services-status pass no path: the one README
+        # location is readme_table.README_PATH, looked up when parse_readme runs.
+        with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False, encoding='utf-8') as f:
+            f.write(README)
+        with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False, encoding='utf-8') as claude_md:
+            claude_md.write('x\n<!-- BEGIN:SERVICE_REGISTRY -->\n<!-- END:SERVICE_REGISTRY -->\n')
+        reg = _load('gen_service_registry', 'gen-service-registry.py')
+        with mock.patch.object(R, 'README_PATH', f.name), \
+                mock.patch.object(reg, 'CLAUDE_MD_PATH', claude_md.name), \
+                mock.patch.object(self.S, '_is_active', return_value='up'):
+            self.assertEqual([r.name for r in R.parse_readme()], ['evm-utils', 'crisis-watch', 'subtensor-hub', 'task-hub'])
+            self.assertEqual(reg.main(), 0)
+            states = self.S.collect_states()['services']
+        self.assertIn('| `/crisis-watch/` |', pathlib.Path(claude_md.name).read_text(encoding='utf-8'))
+        self.assertEqual(sorted(states), sorted(['/evm-utils/', '/crisis-watch/', '/tao-conviction', '/tao-research', '/task-hub']))
 
     def test_user_units_are_queried_on_the_user_manager(self):
         calls = []

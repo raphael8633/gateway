@@ -74,8 +74,8 @@ def parse_gateway(raw, name):
     return entries
 
 
-def parse_readme(path=README_PATH):
-    with open(path, encoding='utf-8') as f:
+def parse_readme(path=None):
+    with open(README_PATH if path is None else path, encoding='utf-8') as f:
         lines = f.read().splitlines()
     rows, col = [], None
     for line in lines:

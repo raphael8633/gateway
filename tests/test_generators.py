@@ -98,5 +98,27 @@ class IndexTest(unittest.TestCase):
         self.assertIn('data-path="/task-hub"', html)
 
 
+class WorkspaceReadmeTest(unittest.TestCase):
+    """A Gateway path in the workspace README with no CATEGORY_RULES entry fails here: on the next
+    gateway commit that touches code or the Caddyfile, and in the daily workspace-tests."""
+
+    @unittest.skipUnless((GATEWAY.parent / 'README.md').exists(), 'workspace README.md not present')
+    def test_every_gateway_path_has_its_own_category(self):
+        import readme_table
+        paths = [p for row in readme_table.parse_readme() for p, _ in row.entries]
+        self.assertTrue(paths)
+        uncategorised = [p for p in paths if IDX.categorise(p) == 'Other']
+        self.assertEqual(uncategorised, [], 'add a CATEGORY_RULES entry in gen-index.py for these paths')
+
+    def test_readme_path_is_defined_only_in_readme_table(self):
+        # One location for ../README.md: readers call readme_table.parse_readme() without a path.
+        # test_readme_table patches readme_table.README_PATH itself.
+        own = {'readme_table.py', 'test_readme_table.py', pathlib.Path(__file__).name}
+        others = [str(p.relative_to(GATEWAY)) for p in GATEWAY.rglob('*.py')
+                  if p.name not in own and not any(part.startswith('.') for part in p.relative_to(GATEWAY).parts)
+                  and 'README_PATH' in p.read_text(encoding='utf-8')]
+        self.assertEqual(others, [], f'use readme_table.README_PATH via parse_readme(): {others}')
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -23,19 +23,18 @@ from pathlib import Path
 PORT = 8030
 HOST = '127.0.0.1'
 CACHE_TTL_SECONDS = 30
-README_PATH = Path(__file__).resolve().parent.parent.parent / 'README.md'
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import readme_table  # noqa: E402
 
 
-def load_service_map() -> dict[str, list[tuple[str, str]]]:
+def load_service_map(path=None) -> dict[str, list[tuple[str, str]]]:
     """Return {gateway_path: [(unit, 'system' | 'user'), ...]} from workspace README."""
     result: dict[str, list[tuple[str, str]]] = {}
-    for row in readme_table.parse_readme(README_PATH):
-        for path, _ in row.entries:
-            if path:
-                result[path] = row.units
+    for row in readme_table.parse_readme(path):
+        for gw_path, _ in row.entries:
+            if gw_path:
+                result[gw_path] = row.units
     return result
 
 
