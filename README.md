@@ -21,7 +21,6 @@ sudo journalctl -fu caddy               # 即時日誌（含 TLS 憑證申請）
 python3 gen-index.py                    # 手動重新生成 www/index.html
 python3 -m pytest -q tests              # 測試
 systemctl status gateway-watch          # file watcher 狀態
-systemctl status platform-backup.timer  # 平台本機備份排程
 ```
 
 因為 gateway-watch 一存檔就 reload，改 Caddyfile 時先在副本上 `caddy validate --adapter caddyfile --config <副本>`，通過再覆蓋回來。
@@ -74,11 +73,7 @@ sudo install -D -m 644 deploy/caddy-restart.conf /etc/systemd/system/caddy.servi
 sudo systemctl daemon-reload && sudo systemctl restart caddy
 ```
 
-其他 unit 在 `deploy/`：`gateway-watch.service`、`gateway-services-status.service`、`platform-backup.{service,timer}`；`journald-limit.conf` 對應 `/etc/systemd/journald.conf.d/limit.conf`（`SystemMaxUse=1G`）。後端服務的 unit 名見 `../README.md` 的 `Systemd Service` 欄。
-
-## Platform Maintenance
-
-本機滾動備份：`scripts/platform-backup.sh`，由 `platform-backup.timer` 每日 04:30 台北執行。`~/data/backups/` 只留最新 2 份日期目錄（另保證留最新一份有 `.complete` 的），歷史版本在 restic 異地快照；異地上傳、時效監看與還原演練在 raph-vps-state。
+其他 unit 在 `deploy/`：`gateway-watch.service`、`gateway-services-status.service`。後端服務的 unit 名見 `../README.md` 的 `Systemd Service` 欄。
 
 ## 與 global-auth 的關係
 
