@@ -51,7 +51,7 @@ Caddy 對全站回應補四個預設標頭：`Strict-Transport-Security`（`max-
 
 ## 新增服務
 
-1. 在 `Caddyfile` 加 handle 區塊（公開：`reverse_proxy localhost:PORT`；受保護：`import proxy_auth PORT`），validate 後存檔
+1. 在 `Caddyfile` 加 handle 區塊（公開：`reverse_proxy localhost:PORT`；受保護：`import proxy_auth PORT`；公開路由與受保護路由共用同一個 upstream port 時，在 `reverse_proxy` 區塊內 `import strip_identity`，`tests/test_identity_headers.py` 會擋），先在副本 `caddy validate` 再存檔
 2. 確認服務端已設好 base path（見下表）
 3. 受保護路由在 `../global-auth/config/configuration.yml` 加 ACL；`tests/test_acl_routes.py` 會擋下對不到 forward_auth 路由的 ACL
 4. 在 `../README.md` 加一列並填 `Gateway` 與 `Systemd Service` 欄 → 導覽頁與 registry 自動更新
