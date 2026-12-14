@@ -193,6 +193,20 @@ raphtools.com {
 		import proxy_auth 8000
 	}
 
+	# ─── BTC Exposure (static; btc-exposure-update.timer rebuilds hourly) ────
+	# Authelia user:raph. Auth runs before strip_prefix so the ACL sees /btc-exposure/….
+	handle /btc-exposure {
+		redir * /btc-exposure/ 308
+	}
+	handle /btc-exposure/* {
+		route {
+			import auth_portal
+			uri strip_prefix /btc-exposure
+			root * /home/ubuntu/data/btc-exposure/www
+			file_server
+		}
+	}
+
 	# ─── Tao Conviction Dashboard (bittensor-conviction-watcher :3006) ───────
 	# Next.js basePath /tao-conviction; trailing slash redirects to /tao-conviction
 	# PUBLIC (intentional): personal dashboard, no sensitive data.
