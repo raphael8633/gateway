@@ -31,6 +31,7 @@ CATEGORY_RULES = [
     ('/reader',      'Personal'),
     ('/tao',         'Research'),
     ('/crisis-watch', 'Research'),
+    ('/btc-exposure', 'Research'),
     ('/vpn',         'Tools'),
     ('/evm-utils',   'Tools'),
     ('/lib',         'Library'),
